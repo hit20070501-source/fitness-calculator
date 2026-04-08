@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>綜合體適能評估計算器</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:   #1a2744;
+    --blue:   #2563eb;
+    --teal:   #0d9488;
+    --green:  #16a34a;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --purple: #7c3aed;
+    --bg:     #f0f4f8;
+    --card:   #ffffff;
+    --text:   #1e293b;
+    --muted:  #64748b;
+    --border: #e2e8f0;
+    --input-bg: #fffbeb;
+    --radius: 14px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 60px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: linear-gradient(135deg, #1a2744 0%, #2563eb 60%, #0d9488 100%);
+    color: #fff;
+    padding: 36px 24px 28px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 80% 20%, rgba(255,255,255,0.08) 0%, transparent 60%);
+  }
+  header h1 {
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    position: relative;
+  }
+  header p {
+    font-size: 0.78rem;
+    color: rgba(255,255,255,0.7);
+    margin-top: 6px;
+    position: relative;
+  }
+
+  /* ── PROGRESS TABS ── */
+  .tabs {
+    display: flex;
+    overflow-x: auto;
+    background: var(--navy);
+    padding: 0 12px;
+    gap: 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex-shrink: 0;
+    padding: 10px 14px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: rgba(255,255,255,0.5);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .tab.active {
+    color: #fff;
+    border-bottom-color: #38bdf8;
+  }
+
+  /* ── MAIN CONTAINER ── */
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 20px 16px;
+  }
+
+  /* ── SECTION CARD ── */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 18px;
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: #fff;
+  }
+  .card-header .icon {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+  }
+  .card-body { padding: 18px; }
+
+  .hdr-a { background: linear-gradient(90deg, #1a2744, #2563eb); }
+  .hdr-b { background: linear-gradient(90deg, #2563eb, #0284c7); }
+  .hdr-c { background: linear-gradient(90deg, #15803d, #0d9488); }
+  .hdr-d { background: linear-gradient(90deg, #0d9488, #0891b2); }
+  .hdr-e { background: linear-gradient(90deg, #dc2626, #db2777); }
+  .hdr-f { background: linear-gradient(90deg, #d97706, #ca8a04); }
+  .hdr-g { background: linear-gradient(90deg, #7c3aed, #4f46e5); }
+
+  /* ── FORM ROWS ── */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .form-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .form-group input, .form-group select {
+    background: var(--input-bg);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 1rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--text);
+    width: 100%;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none;
+  }
+  .form-group input:focus, .form-group select:focus {
+    outline: none;
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+  }
+  .form-group input::placeholder { color: #cbd5e1; }
+
+  /* ── GENDER TOGGLE ── */
+  .gender-toggle {
+    display: flex;
+    background: var(--border);
+    border-radius: 8px;
+    padding: 3px;
+    gap: 3px;
+  }
+  .gender-btn {
+    flex: 1;
+    padding: 8px;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    font-family: 'Noto Sans TC', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: transparent;
+    color: var(--muted);
+  }
+  .gender-btn.active-m { background: #2563eb; color: #fff; }
+  .gender-btn.active-f { background: #db2777; color: #fff; }
+
+  /* ── SKINFOLD SITES ── */
+  .site-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+  .site-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .site-item { display: flex; flex-direction: column; gap: 4px; }
+  .site-item label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .male-label { color: #2563eb !important; }
+  .female-label { color: #db2777 !important; }
+
+  /* ── RESULT TILES ── */
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .result-tile {
+    background: #f8fafc;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .result-tile.highlight {
+    background: linear-gradient(135deg, #eff6ff, #f0fdf4);
+    border-color: #93c5fd;
+  }
+  .result-tile .r-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  .result-tile .r-value {
+    font-size: 1.6rem;
+    font-weight: 900;
+    font-family: 'DM Mono', monospace;
+    color: var(--navy);
+    line-height: 1;
+  }
+  .result-tile .r-value.big { font-size: 2.2rem; color: var(--blue); }
+  .result-tile .r-unit {
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .result-tile.full { grid-column: 1 / -1; }
+  .badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  /* ── CALC BUTTON ── */
+  .calc-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--blue), var(--teal));
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 700;
+    font-family: 'Noto Sans TC', sans-serif;
+    cursor: pointer;
+    margin-top: 16px;
+    transition: opacity 0.2s, transform 0.1s;
+    letter-spacing: 0.5px;
+  }
+  .calc-btn:active { transform: scale(0.98); opacity: 0.9; }
+
+  /* ── SCORE SECTION ── */
+  .score-ring-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 10px 0 16px;
+    gap: 8px;
+  }
+  .score-number {
+    font-size: 4rem;
+    font-weight: 900;
+    font-family: 'DM Mono', monospace;
+    background: linear-gradient(135deg, var(--purple), var(--blue));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+  .score-label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .score-rating {
+    font-size: 1.1rem;
+    font-weight: 700;
+    padding: 6px 20px;
+    border-radius: 20px;
+    color: #fff;
+  }
+
+  .sub-scores {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .sub-score {
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    border: 1.5px solid var(--border);
+  }
+  .sub-score .ss-label { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
+  .sub-score .ss-val {
+    font-size: 1.3rem;
+    font-weight: 900;
+    font-family: 'DM Mono', monospace;
+    color: var(--purple);
+  }
+  .sub-score .ss-max { font-size: 0.65rem; color: var(--muted); }
+  .progress-bar-wrap { background: var(--border); border-radius: 4px; height: 5px; margin-top: 4px; }
+  .progress-bar { height: 5px; border-radius: 4px; background: var(--purple); transition: width 0.6s ease; }
+
+  /* ── REFERENCE TABLE ── */
+  .ref-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; margin-top: 8px; }
+  .ref-table th {
+    background: #f1f5f9;
+    padding: 7px 10px;
+    text-align: left;
+    font-weight: 700;
+    color: var(--muted);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+  }
+  .ref-table td { padding: 7px 10px; border-top: 1px solid var(--border); }
+  .ref-table tr.active-row td { background: #eff6ff; font-weight: 700; color: var(--blue); }
+
+  /* ── NOTE ── */
+  .note {
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.75rem;
+    color: #92400e;
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+  .divider { height: 1px; background: var(--border); margin: 14px 0; }
+
+  /* ── SOURCE ── */
+  .source-note {
+    text-align: center;
+    font-size: 0.68rem;
+    color: var(--muted);
+    padding: 24px 16px 0;
+    line-height: 1.8;
+  }
+
+  @media (max-width: 420px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .site-row { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    .result-grid { grid-template-columns: 1fr 1fr; }
+    .sub-scores { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏃 綜合體適能評估計算器</h1>
+  <p>JP-3 體脂率 · 安靜心率 · 血壓 · 腰圍/WHR · ACSM 2022</p>
+</header>
+
+<div class="container">
+
+  <!-- A. 基本資料 -->
+  <div class="card">
+    <div class="card-header hdr-a">
+      <div class="icon">👤</div>
+      A．基本資料
+    </div>
+    <div class="card-body">
+      <div style="margin-bottom:12px;">
+        <div class="site-label">性別</div>
+        <div class="gender-toggle">
+          <button class="gender-btn active-m" id="btn-m" onclick="setGender('M')">♂ 男性</button>
+          <button class="gender-btn" id="btn-f" onclick="setGender('F')">♀ 女性</button>
+        </div>
+      </div>
+      <div class="form-grid three">
+        <div class="form-group">
+          <label>年齡（歲）</label>
+          <input type="number" id="age" placeholder="25" min="10" max="99">
+        </div>
+        <div class="form-group">
+          <label>身高（cm）</label>
+          <input type="number" id="height" placeholder="170" min="100" max="220">
+        </div>
+        <div class="form-group">
+          <label>體重（kg）</label>
+          <input type="number" id="weight" placeholder="65" min="20" max="200">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- B. 皮脂厚度 -->
+  <div class="card">
+    <div class="card-header hdr-b">
+      <div class="icon">📏</div>
+      B．皮脂厚度 JP-3（mm）
+    </div>
+    <div class="card-body">
+      <div id="skinfold-male">
+        <div class="site-label male-label">男性測量部位（胸部 / 腹部 / 大腿前側）</div>
+        <div class="site-row">
+          <div class="site-item">
+            <label class="male-label">胸部</label>
+            <input type="number" id="sf1m" placeholder="mm" min="1" max="80" step="0.5" class="form-group input">
+          </div>
+          <div class="site-item">
+            <label class="male-label">腹部</label>
+            <input type="number" id="sf2m" placeholder="mm" min="1" max="80" step="0.5">
+          </div>
+          <div class="site-item">
+            <label class="male-label">大腿前側</label>
+            <input type="number" id="sf3m" placeholder="mm" min="1" max="80" step="0.5">
+          </div>
+        </div>
+      </div>
+      <div id="skinfold-female" style="display:none;">
+        <div class="site-label female-label">女性測量部位（三頭肌 / 髂上 / 大腿前側）</div>
+        <div class="site-row">
+          <div class="site-item">
+            <label class="female-label">三頭肌</label>
+            <input type="number" id="sf1f" placeholder="mm" min="1" max="80" step="0.5">
+          </div>
+          <div class="site-item">
+            <label class="female-label">髂上</label>
+            <input type="number" id="sf2f" placeholder="mm" min="1" max="80" step="0.5">
+          </div>
+          <div class="site-item">
+            <label class="female-label">大腿前側</label>
+            <input type="number" id="sf3f" placeholder="mm" min="1" max="80" step="0.5">
+          </div>
+        </div>
+      </div>
+      <div class="note">⚠ 依性別填入對應欄位，三格皆填後才會計算。</div>
+    </div>
+  </div>
+
+  <!-- D. 安靜心率 -->
+  <div class="card">
+    <div class="card-header hdr-d">
+      <div class="icon">💓</div>
+      C．安靜心率（RHR）
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>安靜心率（bpm）</label>
+          <input type="number" id="rhr" placeholder="70" min="30" max="150">
+        </div>
+        <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:4px;">
+          <div class="site-label">測量方式</div>
+          <div style="font-size:0.78rem;color:var(--muted);line-height:1.5;">橈動脈，食指+中指<br>靜息 5 分鐘後計 60 秒</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E. 血壓 -->
+  <div class="card">
+    <div class="card-header hdr-e">
+      <div class="icon">🩺</div>
+      D．血壓（BP）
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>收縮壓 SBP（mmHg）</label>
+          <input type="number" id="sbp" placeholder="120" min="60" max="250">
+        </div>
+        <div class="form-group">
+          <label>舒張壓 DBP（mmHg）</label>
+          <input type="number" id="dbp" placeholder="80" min="40" max="150">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F. 腰圍臀圍 -->
+  <div class="card">
+    <div class="card-header hdr-f">
+      <div class="icon">📐</div>
+      E．腰圍 / 臀圍（cm）
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>腰圍（cm）</label>
+          <input type="number" id="waist" placeholder="80" min="40" max="200">
+        </div>
+        <div class="form-group">
+          <label>臀圍（cm）</label>
+          <input type="number" id="hip" placeholder="95" min="40" max="200">
+        </div>
+      </div>
+      <div class="note" style="margin-top:10px;">測量位置：吐氣末，肋骨下緣與髂脊上緣中點（ISAK 2023）</div>
+    </div>
+  </div>
+
+  <!-- CALCULATE BUTTON -->
+  <button class="calc-btn" onclick="calculate()">🔢 立即計算評估結果</button>
+
+  <!-- RESULTS -->
+  <div id="results" style="display:none; margin-top:20px;">
+
+    <!-- C. 體脂率結果 -->
+    <div class="card">
+      <div class="card-header hdr-c">
+        <div class="icon">📊</div>
+        體脂率結果（JP-3 × Siri）
+      </div>
+      <div class="card-body">
+        <div class="result-grid">
+          <div class="result-tile">
+            <div class="r-label">三點總和 S</div>
+            <div class="r-value" id="res-S">—</div>
+            <div class="r-unit">mm</div>
+          </div>
+          <div class="result-tile">
+            <div class="r-label">體密度 Db</div>
+            <div class="r-value" id="res-Db" style="font-size:1.1rem;">—</div>
+            <div class="r-unit">g/ml</div>
+          </div>
+          <div class="result-tile highlight">
+            <div class="r-label">體脂率 %BF</div>
+            <div class="r-value big" id="res-BF">—</div>
+            <div class="r-unit">%</div>
+          </div>
+          <div class="result-tile">
+            <div class="r-label">BMI</div>
+            <div class="r-value" id="res-BMI">—</div>
+            <div class="r-unit">kg/m²</div>
+          </div>
+          <div class="result-tile">
+            <div class="r-label">脂肪量</div>
+            <div class="r-value" id="res-FM">—</div>
+            <div class="r-unit">kg</div>
+          </div>
+          <div class="result-tile">
+            <div class="r-label">去脂體重 LBM</div>
+            <div class="r-value" id="res-LBM">—</div>
+            <div class="r-unit">kg</div>
+          </div>
+          <div class="result-tile full">
+            <div class="r-label">ACSM 體脂等級</div>
+            <div id="res-BF-cat"><span class="badge" style="background:#94a3b8;">—</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RHR result -->
+    <div class="card">
+      <div class="card-header hdr-d">
+        <div class="icon">💓</div>
+        安靜心率結果
+      </div>
+      <div class="card-body">
+        <div class="result-grid">
+          <div class="result-tile highlight">
+            <div class="r-label">安靜心率</div>
+            <div class="r-value" id="res-RHR">—</div>
+            <div class="r-unit">bpm</div>
+          </div>
+          <div class="result-tile">
+            <div class="r-label">等級</div>
+            <div id="res-RHR-cat"><span class="badge" style="background:#94a3b8;">—</span></div>
+          </div>
+        </div>
+        <table class="ref-table">
+          <tr><th>等級</th><th>bpm</th><th>說明</th></tr>
+          <tr id="rhr-r1"><td>優異</td><td>&lt;60</td><td>運動員水準</td></tr>
+          <tr id="rhr-r2"><td>優良</td><td>60–64</td><td>非常好</td></tr>
+          <tr id="rhr-r3"><td>良好</td><td>65–69</td><td>高於平均</td></tr>
+          <tr id="rhr-r4"><td>一般</td><td>70–74</td><td>平均水準</td></tr>
+          <tr id="rhr-r5"><td>略高</td><td>75–80</td><td>低於平均</td></tr>
+          <tr id="rhr-r6"><td>高風險</td><td>&gt;80</td><td>獨立死亡危險因子</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- BP result -->
+    <div class="card">
+      <div class="card-header hdr-e">
+        <div class="icon">🩺</div>
+        血壓結果（ESH 2024）
+      </div>
+      <div class="card-body">
+        <div class="result-grid">
+          <div class="result-tile highlight">
+            <div class="r-label">血壓</div>
+            <div class="r-value" id="res-BP" style="font-size:1.3rem;">—</div>
+            <div class="r-unit">mmHg</div>
+          </div>
+          <div class="result-tile">
+            <div class="r-label">分級</div>
+            <div id="res-BP-cat"><span class="badge" style="background:#94a3b8;">—</span></div>
+          </div>
+        </div>
+        <table class="ref-table">
+          <tr><th>分級</th><th>SBP</th><th>DBP</th></tr>
+          <tr id="bp-r1"><td>正常</td><td>&lt;120</td><td>&lt;80</td></tr>
+          <tr id="bp-r2"><td>偏高</td><td>120–129</td><td>&lt;80</td></tr>
+          <tr id="bp-r3"><td>第1期高血壓</td><td>130–139</td><td>80–89</td></tr>
+          <tr id="bp-r4"><td>第2期高血壓</td><td>≥140</td><td>≥90</td></tr>
+          <tr id="bp-r5"><td>高血壓危象</td><td>&gt;180</td><td>&gt;120</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Waist / WHR result -->
+    <div class="card">
+      <div class="card-header hdr-f">
+        <div class="icon">📐</div>
+        腰圍 / WHR 結果（IDF 亞洲）
+      </div>
+      <div class="card-body">
+        <div class="result-grid">
+          <div class="result-tile">
+            <div class="r-label">腰臀比 WHR</div>
+            <div class="r-value" id="res-WHR">—</div>
+          </div>
+          <div class="result-tile">
+            <div class="r-label">WHR 等級</div>
+            <div id="res-WHR-cat"><span class="badge" style="background:#94a3b8;">—</span></div>
+          </div>
+          <div class="result-tile full">
+            <div class="r-label">腰圍風險等級（IDF 亞洲）</div>
+            <div id="res-WC-cat"><span class="badge" style="background:#94a3b8;">—</span></div>
+          </div>
+        </div>
+        <table class="ref-table" style="margin-top:10px;">
+          <tr><th>腰圍風險</th><th>男性</th><th>女性</th></tr>
+          <tr><td>極低風險</td><td>&lt;80 cm</td><td>&lt;70 cm</td></tr>
+          <tr><td>低風險</td><td>80–99 cm</td><td>70–89 cm</td></tr>
+          <tr><td>高風險</td><td>100–120 cm</td><td>90–109 cm</td></tr>
+          <tr><td>極高風險</td><td>&gt;120 cm</td><td>&gt;109 cm</td></tr>
+          <tr><td colspan="3" style="color:var(--amber);font-weight:700;font-size:0.72rem;">IDF 亞洲切點：男 ≥90 cm / 女 ≥80 cm = 高風險</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- G. 綜合評分 -->
+    <div class="card">
+      <div class="card-header hdr-g">
+        <div class="icon">🏆</div>
+        綜合體適能評分（100 分制）
+      </div>
+      <div class="card-body">
+        <div class="score-ring-wrap">
+          <div class="score-number" id="res-total">—</div>
+          <div class="score-label">/ 100 分</div>
+          <div class="score-rating" id="res-rating" style="background:#94a3b8;">請填入資料</div>
+        </div>
+        <div class="sub-scores">
+          <div class="sub-score">
+            <div class="ss-label">① 體脂率</div>
+            <div class="ss-val" id="sc-bf">—</div>
+            <div class="ss-max">/ 25 分</div>
+            <div class="progress-bar-wrap"><div class="progress-bar" id="pb-bf" style="width:0%"></div></div>
+          </div>
+          <div class="sub-score">
+            <div class="ss-label">② 安靜心率</div>
+            <div class="ss-val" id="sc-rhr">—</div>
+            <div class="ss-max">/ 25 分</div>
+            <div class="progress-bar-wrap"><div class="progress-bar" id="pb-rhr" style="width:0%"></div></div>
+          </div>
+          <div class="sub-score">
+            <div class="ss-label">③ 血壓</div>
+            <div class="ss-val" id="sc-bp">—</div>
+            <div class="ss-max">/ 25 分</div>
+            <div class="progress-bar-wrap"><div class="progress-bar" id="pb-bp" style="width:0%"></div></div>
+          </div>
+          <div class="sub-score">
+            <div class="ss-label">④ 腰圍</div>
+            <div class="ss-val" id="sc-wc">—</div>
+            <div class="ss-max">/ 25 分</div>
+            <div class="progress-bar-wrap"><div class="progress-bar" id="pb-wc" style="width:0%"></div></div>
+          </div>
+        </div>
+        <div class="note" style="margin-top:14px;">
+          ※ 未填項目計 0 分。建議四項全填後參考綜合評語。<br>
+          各項得分依 ACSM 2022 / ESH 2024 / IDF 2006 常模判定。
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /results -->
+
+  <div class="source-note">
+    來源：Jackson & Pollock (1978/1980) · ACSM Guidelines 11th ed. (2022)<br>
+    ESH Guidelines (2024) · IDF Asian Criteria (2006)<br>
+    <br>本工具僅供教學參考，不作為醫療診斷依據。
+  </div>
+
+</div><!-- /container -->
+
+<script>
+let gender = 'M';
+
+function setGender(g) {
+  gender = g;
+  document.getElementById('btn-m').className = 'gender-btn' + (g==='M' ? ' active-m' : '');
+  document.getElementById('btn-f').className = 'gender-btn' + (g==='F' ? ' active-f' : '');
+  document.getElementById('skinfold-male').style.display   = g==='M' ? '' : 'none';
+  document.getElementById('skinfold-female').style.display = g==='F' ? '' : 'none';
+}
+
+// ── badge helper ─────────────────────────────────────────────
+const COLORS = {
+  green:  '#16a34a', blue: '#2563eb', amber: '#d97706',
+  red:    '#dc2626', gray: '#64748b', purple: '#7c3aed',
+  pink:   '#db2777', dark: '#1e293b'
+};
+function badge(text, color) {
+  return `<span class="badge" style="background:${COLORS[color]||color};color:#fff;">${text}</span>`;
+}
+
+// ── highlight table row ──────────────────────────────────────
+function highlightRow(prefix, idx, total) {
+  for (let i = 1; i <= total; i++) {
+    const el = document.getElementById(prefix + i);
+    if (el) el.className = i === idx ? 'active-row' : '';
+  }
+}
+
+// ── ACSM BF category ────────────────────────────────────────
+function bfCategory(bf, g) {
+  if (g === 'M') {
+    if (bf <= 5)  return { text: 'Essential Fat', color: 'dark' };
+    if (bf <= 13) return { text: 'Athletes ★★★★★', color: 'green' };
+    if (bf <= 17) return { text: 'Fitness ★★★★', color: 'blue' };
+    if (bf <= 24) return { text: 'Average ★★★', color: 'amber' };
+    return             { text: 'Obese ★', color: 'red' };
+  } else {
+    if (bf <= 13) return { text: 'Essential Fat', color: 'dark' };
+    if (bf <= 20) return { text: 'Athletes ★★★★★', color: 'green' };
+    if (bf <= 24) return { text: 'Fitness ★★★★', color: 'blue' };
+    if (bf <= 31) return { text: 'Average ★★★', color: 'amber' };
+    return             { text: 'Obese ★', color: 'red' };
+  }
+}
+function bfScore(bf, g) {
+  if (g === 'M') return bf<=13?25 : bf<=17?20 : bf<=24?12 : 5;
+  return                bf<=20?25 : bf<=24?20 : bf<=31?12 : 5;
+}
+
+// ── RHR ─────────────────────────────────────────────────────
+function rhrCategory(rhr) {
+  if (rhr < 60) return { text:'優異', color:'green',  row:1 };
+  if (rhr <=64) return { text:'優良', color:'green',  row:2 };
+  if (rhr <=69) return { text:'良好', color:'blue',   row:3 };
+  if (rhr <=74) return { text:'一般', color:'blue',   row:4 };
+  if (rhr <=80) return { text:'略高', color:'amber',  row:5 };
+  return               { text:'高風險', color:'red',  row:6 };
+}
+function rhrScore(rhr) {
+  if (rhr < 60) return 25;
+  if (rhr <=64) return 22;
+  if (rhr <=69) return 18;
+  if (rhr <=74) return 13;
+  if (rhr <=80) return 8;
+  return 3;
+}
+
+// ── Blood pressure ────────────────────────────────────────────
+function bpCategory(sbp, dbp) {
+  if (sbp > 180 || dbp > 120) return { text:'高血壓危象', color:'red',   row:5 };
+  if (sbp >=140 || dbp >= 90) return { text:'第2期高血壓', color:'red',  row:4 };
+  if (sbp >=130 || dbp >= 80) return { text:'第1期高血壓', color:'amber',row:3 };
+  if (sbp >=120)              return { text:'偏高', color:'amber',        row:2 };
+  return                             { text:'正常', color:'green',        row:1 };
+}
+function bpScore(sbp, dbp) {
+  if (sbp > 180 || dbp > 120) return 3;
+  if (sbp >=140 || dbp >= 90) return 8;
+  if (sbp >=130 || dbp >= 80) return 12;
+  if (sbp >=120)              return 18;
+  return 25;
+}
+
+// ── Waist circumference ──────────────────────────────────────
+function wcCategory(wc, g) {
+  if (g === 'M') {
+    if (wc <  80) return { text:'極低風險（<80cm）',   color:'green' };
+    if (wc < 100) return { text:'低風險（80–99cm）',   color:'blue'  };
+    if (wc <=120) return { text:'高風險（100–120cm）', color:'amber' };
+    return               { text:'極高風險（>120cm）',  color:'red'   };
+  } else {
+    if (wc <  70) return { text:'極低風險（<70cm）',   color:'green' };
+    if (wc <  90) return { text:'低風險（70–89cm）',   color:'blue'  };
+    if (wc <=109) return { text:'高風險（90–109cm）',  color:'amber' };
+    return               { text:'極高風險（>109cm）',  color:'red'   };
+  }
+}
+function wcScore(wc, g) {
+  if (g === 'M') return wc<80?25 : wc<=89?20 : wc<=99?13 : wc<=120?6 : 2;
+  return                wc<70?25 : wc<=79?20 : wc<=89?13 : wc<=109?6 : 2;
+}
+function whrCategory(whr, g) {
+  if (g === 'M') {
+    if (whr < 0.75) return { text:'正常（<0.75）', color:'green' };
+    if (whr <=0.85) return { text:'略高（0.75–0.85）', color:'amber' };
+    return                 { text:'高風險（>0.85）', color:'red' };
+  } else {
+    if (whr < 0.70) return { text:'正常（<0.70）', color:'green' };
+    if (whr <=0.80) return { text:'略高（0.70–0.80）', color:'amber' };
+    return                 { text:'高風險（>0.80）', color:'red' };
+  }
+}
+
+// ── Rating ───────────────────────────────────────────────────
+function totalRating(score) {
+  if (score >= 90) return { text:'優秀 ★★★★★', color:'#16a34a' };
+  if (score >= 75) return { text:'良好 ★★★★',   color:'#2563eb' };
+  if (score >= 60) return { text:'一般 ★★★',     color:'#d97706' };
+  if (score >= 45) return { text:'待改善 ★★',    color:'#dc2626' };
+  return                  { text:'需積極介入 ★', color:'#7c3aed' };
+}
+
+// ── MAIN CALCULATE ────────────────────────────────────────────
+function calculate() {
+  const age    = parseFloat(document.getElementById('age').value);
+  const ht     = parseFloat(document.getElementById('height').value);
+  const wt     = parseFloat(document.getElementById('weight').value);
+  const rhr    = parseFloat(document.getElementById('rhr').value);
+  const sbp    = parseFloat(document.getElementById('sbp').value);
+  const dbp    = parseFloat(document.getElementById('dbp').value);
+  const waist  = parseFloat(document.getElementById('waist').value);
+  const hip    = parseFloat(document.getElementById('hip').value);
+
+  const sf1 = gender==='M' ? parseFloat(document.getElementById('sf1m').value)
+                           : parseFloat(document.getElementById('sf1f').value);
+  const sf2 = gender==='M' ? parseFloat(document.getElementById('sf2m').value)
+                           : parseFloat(document.getElementById('sf2f').value);
+  const sf3 = gender==='M' ? parseFloat(document.getElementById('sf3m').value)
+                           : parseFloat(document.getElementById('sf3f').value);
+
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  // ── BMI
+  let bmi = NaN;
+  if (!isNaN(ht) && !isNaN(wt) && ht > 0) bmi = wt / ((ht/100)**2);
+  document.getElementById('res-BMI').textContent = isNaN(bmi) ? '—' : bmi.toFixed(1);
+
+  // ── Skinfold / BF
+  let S=NaN, Db=NaN, BF=NaN, FM=NaN, LBM=NaN;
+  if (!isNaN(sf1) && !isNaN(sf2) && !isNaN(sf3) && !isNaN(age)) {
+    S = sf1 + sf2 + sf3;
+    if (gender === 'M') {
+      Db = 1.10938 - (0.0008267*S) + (0.0000016*S*S) - (0.0002574*age);
+    } else {
+      Db = 1.0994921 - (0.0009929*S) + (0.0000023*S*S) - (0.0001392*age);
+    }
+    BF = (4.95/Db - 4.50) * 100;
+    if (!isNaN(wt)) { FM = wt * (BF/100); LBM = wt - FM; }
+  }
+  document.getElementById('res-S').textContent  = isNaN(S)  ? '—' : S.toFixed(1);
+  document.getElementById('res-Db').textContent = isNaN(Db) ? '—' : Db.toFixed(5);
+  document.getElementById('res-BF').textContent = isNaN(BF) ? '—' : BF.toFixed(1);
+  document.getElementById('res-FM').textContent = isNaN(FM) ? '—' : FM.toFixed(1);
+  document.getElementById('res-LBM').textContent= isNaN(LBM)? '—' : LBM.toFixed(1);
+  if (!isNaN(BF)) {
+    const cat = bfCategory(BF, gender);
+    document.getElementById('res-BF-cat').innerHTML = badge(cat.text, cat.color);
+  } else {
+    document.getElementById('res-BF-cat').innerHTML = badge('—', 'gray');
+  }
+
+  // ── RHR
+  document.getElementById('res-RHR').textContent = isNaN(rhr) ? '—' : rhr;
+  if (!isNaN(rhr)) {
+    const cat = rhrCategory(rhr);
+    document.getElementById('res-RHR-cat').innerHTML = badge(cat.text, cat.color);
+    highlightRow('rhr-r', cat.row, 6);
+  }
+
+  // ── BP
+  document.getElementById('res-BP').textContent = (!isNaN(sbp)&&!isNaN(dbp)) ? `${sbp} / ${dbp}` : '—';
+  if (!isNaN(sbp) && !isNaN(dbp)) {
+    const cat = bpCategory(sbp, dbp);
+    document.getElementById('res-BP-cat').innerHTML = badge(cat.text, cat.color);
+    highlightRow('bp-r', cat.row, 5);
+  }
+
+  // ── Waist / WHR
+  let whr = NaN;
+  if (!isNaN(waist) && !isNaN(hip) && hip > 0) whr = waist / hip;
+  document.getElementById('res-WHR').textContent = isNaN(whr) ? '—' : whr.toFixed(2);
+  if (!isNaN(whr)) {
+    const cat = whrCategory(whr, gender);
+    document.getElementById('res-WHR-cat').innerHTML = badge(cat.text, cat.color);
+  }
+  if (!isNaN(waist)) {
+    const cat = wcCategory(waist, gender);
+    document.getElementById('res-WC-cat').innerHTML = badge(cat.text, cat.color);
+  }
+
+  // ── Sub-scores
+  const sc_bf  = !isNaN(BF)               ? bfScore(BF, gender)       : 0;
+  const sc_rhr = !isNaN(rhr)              ? rhrScore(rhr)              : 0;
+  const sc_bp  = (!isNaN(sbp)&&!isNaN(dbp))? bpScore(sbp, dbp)        : 0;
+  const sc_wc  = !isNaN(waist)            ? wcScore(waist, gender)     : 0;
+
+  document.getElementById('sc-bf').textContent  = !isNaN(BF)                ? sc_bf  : '—';
+  document.getElementById('sc-rhr').textContent = !isNaN(rhr)               ? sc_rhr : '—';
+  document.getElementById('sc-bp').textContent  = (!isNaN(sbp)&&!isNaN(dbp))? sc_bp  : '—';
+  document.getElementById('sc-wc').textContent  = !isNaN(waist)             ? sc_wc  : '—';
+
+  document.getElementById('pb-bf').style.width  = (sc_bf/25*100)  + '%';
+  document.getElementById('pb-rhr').style.width = (sc_rhr/25*100) + '%';
+  document.getElementById('pb-bp').style.width  = (sc_bp/25*100)  + '%';
+  document.getElementById('pb-wc').style.width  = (sc_wc/25*100)  + '%';
+
+  // ── Total
+  const total = sc_bf + sc_rhr + sc_bp + sc_wc;
+  const hasAny = !isNaN(BF)||!isNaN(rhr)||(!isNaN(sbp)&&!isNaN(dbp))||!isNaN(waist);
+  if (hasAny) {
+    document.getElementById('res-total').textContent = total;
+    const rat = totalRating(total);
+    const el  = document.getElementById('res-rating');
+    el.textContent = rat.text;
+    el.style.background = rat.color;
+  }
+}
+</script>
+</body>
+</html>
